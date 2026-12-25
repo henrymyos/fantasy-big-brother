@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -9,9 +10,10 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { defaultState, defaultTeams, TEAM_COLORS } from "./defaults";
+import { defaultRules, defaultState, defaultTeams, TEAM_COLORS } from "./defaults";
 import { fetchHouseguestPhoto } from "./photos";
-import { snakeOrder, teamOnTheClock } from "./scoring";
+import { snakeOrder, teamOnTheClock, undoLastPick } from "./scoring";
+import { displayName } from "./wiki";
 import { autoGate, eventStage, evictionAirTime, maxGate } from "./schedule";
 import { applyWikiSeason } from "./sync";
 import { fetchSeason, type WikiSeason } from "./wiki";
@@ -112,6 +114,12 @@ function mergeStates(server: LeagueState, local: LeagueState): LeagueState {
 }
 
 
+/** A short message about the last change; `undo` returns null when it's too late. */
+interface Notice {
+  text: string;
+  undo?: (s: LeagueState) => LeagueState | null;
+}
+
 interface StoreValue {
   state: LeagueState;
   loaded: boolean;
@@ -143,6 +151,8 @@ interface StoreValue {
   addRule: (rule: Omit<ScoringRule, "id">) => void;
   updateRule: (id: string, patch: Partial<ScoringRule>) => void;
   removeRule: (id: string) => void;
+  /** Every rule back to its default points (undoable). */
+  restoreRulePoints: () => void;
   // events
   addEvent: (event: Omit<ScoreEvent, "id">) => void;
   removeEvent: (id: string) => void;
@@ -153,6 +163,10 @@ interface StoreValue {
   syncStatus: SyncStatus;
   wikiSyncedAt: number | null;
   wikiError: string | null;
+  // the last change's message, with its undo
+  notice: Notice | null;
+  undoNotice: () => void;
+  dismissNotice: () => void;
   // data management
   resetAll: () => void;
 }
@@ -182,6 +196,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [connected, setConnected] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
   const [wikiSyncedAt, setWikiSyncedAt] = useState<number | null>(null);
   const [wikiError, setWikiError] = useState<string | null>(null);
   // Coarse clock so the auto-advancing spoiler gate opens even in an idle
@@ -585,7 +601,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         teams: s.teams.map((t) => (t.id === id ? { ...t, ...patch } : t)),
       }));
 
-    const draftHouseguest = (houseguestId: string, teamId?: string) =>
+    const draftHouseguest = (houseguestId: string, teamId?: string) => {
+      const team = state.teams.find(
+        (t) => t.id === (teamId ?? teamOnTheClock(state).teamId),
+      );
+      const hg = state.houseguests.find((h) => h.id === houseguestId);
+      if (team && hg && !state.picks.some((p) => p.houseguestId === hg.id)) {
+        setNotice({
+          text: `${team.name} drafted ${displayName(hg.name)}`,
+          undo: (s) => undoLastPick(s, houseguestId),
+        });
+      }
       setState((s) => {
         if (s.picks.some((p) => p.houseguestId === houseguestId)) return s;
         const clock = teamOnTheClock(s);
@@ -602,14 +628,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         };
         return { ...s, picks: [...s.picks, pick] };
       });
+    };
 
     // A finalized draft is permanent — reset only works mid-draft.
-    const resetDraft = () =>
-      setState((s) =>
-        s.picks.length >= s.teams.length * s.picksPerTeam
-          ? s
-          : { ...s, picks: [] },
-      );
+    const resetDraft = () => {
+      const picks = state.picks;
+      if (picks.length >= state.teams.length * state.picksPerTeam) return;
+      setState((s) => ({ ...s, picks: [] }));
+      setNotice({
+        text: `Cleared ${picks.length} ${picks.length === 1 ? "pick" : "picks"}`,
+        undo: (s) => (s.picks.length > 0 ? null : { ...s, picks }),
+      });
+    };
 
     const shuffleDraftOrder = () =>
       setState((s) => {
@@ -633,6 +663,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...s,
         rules: s.rules.map((r) => (r.id === id ? { ...r, ...patch } : r)),
       }));
+
+    const restoreRulePoints = () => {
+      const pointsIn = (rules: ScoringRule[]) =>
+        new Map(rules.map((r) => [r.id, r.points]));
+      const apply = (points: Map<string, number>) => (s: LeagueState) => ({
+        ...s,
+        rules: s.rules.map((r) => ({
+          ...r,
+          points: points.get(r.id) ?? r.points,
+        })),
+      });
+      setState(apply(pointsIn(defaultRules())));
+      setNotice({
+        text: "Default points restored",
+        undo: apply(pointsIn(state.rules)),
+      });
+    };
 
     const removeRule = (id: string) =>
       setState((s) => ({
@@ -674,6 +721,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+    const undoNotice = () => {
+      const next = notice?.undo?.(state);
+      if (next) setState(next);
+      setNotice(
+        next ? null : { text: "Too late to undo: the draft has moved on" },
+      );
+    };
+
     const resetAll = () => setState(defaultState());
 
     const hid = new Set(state.hidden);
@@ -697,6 +752,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       addRule,
       updateRule,
       removeRule,
+      restoreRulePoints,
       addEvent,
       removeEvent,
       setEvictionPick,
@@ -704,9 +760,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       syncStatus,
       wikiSyncedAt,
       wikiError,
+      notice,
+      undoNotice,
+      dismissNotice,
       resetAll,
     };
-  }, [state, view, loaded, syncStatus, wikiSyncedAt, wikiError]);
+  }, [state, view, loaded, syncStatus, wikiSyncedAt, wikiError, notice, dismissNotice]);
 
   return (
     <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

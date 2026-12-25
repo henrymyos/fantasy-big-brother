@@ -249,7 +249,7 @@ export default function AwardsPage() {
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link
             href="/"
-            className="text-sm text-[var(--muted)] hover:text-foreground transition"
+            className="pointer-coarse:min-h-11 inline-flex items-center text-sm text-[var(--muted)] hover:text-foreground transition"
           >
             ← Standings
           </Link>

@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { CastList } from "./CastList";
 import { computeStandings, standingsByWeek } from "@/lib/scoring";
 import { simulateSeasonCached } from "@/lib/simulate";
+import { readView, saveView } from "@/lib/view";
 import { displayName } from "@/lib/wiki";
 import { DraftReport } from "./DraftReport";
 import { EvictionPickem } from "./EvictionPickem";
@@ -24,7 +25,9 @@ const MEDALS = ["🥇", "🥈", "🥉", "💩"];
 export function StandingsPanel() {
   const { state } = useStore();
   const [openHg, setOpenHg] = useState<string | null>(null);
-  const [deepDive, setDeepDive] = useState(false);
+  const [deepDive, setDeepDive] = useState(
+    () => readView("deepDive") === "open",
+  );
   const standings = computeStandings(state);
   const leader = standings[0];
   const champ = state.houseguests.find((h) => h.status === "winner");
@@ -66,6 +69,12 @@ export function StandingsPanel() {
                       ?.teamId,
                 )?.name ?? "nobody"}
               </p>
+              <Link
+                href="/awards"
+                className="sm:hidden inline-flex items-center min-h-11 text-sm font-semibold text-yellow-300"
+              >
+                Final awards →
+              </Link>
             </div>
             <Link
               href="/awards"
@@ -98,7 +107,7 @@ export function StandingsPanel() {
                   style={{ borderTop: `3px solid ${s.team.color}` }}
                 >
                 <div className="px-1 pt-1.5 pb-1 text-center">
-                  <p className="text-sm font-bold truncate underline underline-offset-2">
+                  <p className="text-sm font-bold break-words underline underline-offset-2">
                     {s.team.name}
                   </p>
                   <p className="text-lg font-bold font-mono tabular-nums leading-tight">
@@ -130,7 +139,7 @@ export function StandingsPanel() {
                       <li key={hs.houseguest.id}>
                         <button
                           onClick={() => setOpenHg(hs.houseguest.id)}
-                          className="w-full flex items-center gap-1.5 rounded-md px-1 py-1 hover:bg-[var(--surface)] transition cursor-pointer text-left"
+                          className="w-full flex items-center gap-1.5 rounded-md px-1 py-1 pointer-coarse:min-h-11 hover:bg-[var(--surface)] transition cursor-pointer text-left"
                           title={`View ${hs.houseguest.name}'s season`}
                         >
                           <Avatar
@@ -140,7 +149,7 @@ export function StandingsPanel() {
                             size={22}
                           />
                           <span
-                            className={`flex-1 min-w-0 truncate text-sm font-medium ${
+                            className={`flex-1 min-w-0 break-words leading-tight text-sm font-medium ${
                               out ? "line-through text-red-400" : ""
                             }`}
                           >
@@ -181,8 +190,11 @@ export function StandingsPanel() {
           the daily check-in stays short. */}
       <button
         type="button"
-        onClick={() => setDeepDive((v) => !v)}
-        className="w-full flex items-center gap-3 py-1 text-sm font-semibold text-[var(--muted)] hover:text-foreground transition cursor-pointer"
+        onClick={() => {
+          setDeepDive(!deepDive);
+          saveView("deepDive", deepDive ? "closed" : "open");
+        }}
+        className="w-full flex items-center gap-3 py-1 pointer-coarse:min-h-11 text-sm font-semibold text-[var(--muted)] hover:text-foreground transition cursor-pointer"
         aria-expanded={deepDive}
       >
         <span className="flex-1 h-px bg-[var(--border)]" aria-hidden />

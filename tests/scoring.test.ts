@@ -5,6 +5,7 @@ import {
   snakeOrder,
   standingsByWeek,
   teamOnTheClock,
+  undoLastPick,
   undraftedHouseguests,
 } from "../lib/scoring";
 import type { LeagueState } from "../lib/types";
@@ -84,4 +85,14 @@ test("standingsByWeek accumulates and clamps week 0 events into week 1", () => {
 
 test("undraftedHouseguests lists only unpicked houseguests", () => {
   assert.deepEqual(undraftedHouseguests(league()).map((h) => h.id), ["d"]);
+});
+
+test("undoLastPick takes back the newest pick only", () => {
+  const s = league();
+  assert.deepEqual(
+    undoLastPick(s, "c")?.picks.map((p) => p.houseguestId),
+    ["a", "b"],
+  );
+  assert.equal(undoLastPick(s, "a"), null); // someone picked after it
+  assert.equal(undoLastPick(league({ picks: [] }), "a"), null);
 });

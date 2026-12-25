@@ -139,7 +139,7 @@ export function DraftReport() {
         style={{ borderTop: `3px solid ${team.color}` }}
         title="Sum over picks of (pick number − current worth); positive means the roster is outplaying its draft slots"
       >
-        <p className="text-xs font-bold truncate">{team.name}</p>
+        <p className="text-xs font-bold break-words">{team.name}</p>
         <p className={`text-xl font-black leading-tight ${grade.cls}`}>
           {grade.letter}
         </p>
@@ -195,7 +195,7 @@ export function DraftReport() {
             {value >= 0 ? `+${value}` : value}
           </span>
           <p
-            className={`w-full px-0.5 text-center font-bold text-[13px] leading-tight truncate ${
+            className={`w-full px-0.5 pt-2.5 text-center font-bold text-[13px] leading-tight break-words ${
               out ? "line-through opacity-60" : ""
             }`}
           >

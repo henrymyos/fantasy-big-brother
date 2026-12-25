@@ -5,6 +5,8 @@ import { useStore } from "@/lib/store";
 import { teamOnTheClock } from "@/lib/scoring";
 import { Button } from "@/components/ui";
 import { StandingsPanel } from "@/components/StandingsPanel";
+import { UndoToast } from "@/components/UndoToast";
+import { readView, saveView } from "@/lib/view";
 import { DraftPanel } from "@/components/DraftPanel";
 import { ScoringSettings } from "@/components/ScoringSettings";
 
@@ -22,8 +24,13 @@ export default function Home() {
   // null = no tab clicked yet, so derive the default from the league.
   const [tab, setTab] = useState<TabId | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The last tab used on this device wins, until the draft starts or ends.
+  const phase = teamOnTheClock(state).complete ? "season" : "draft";
+  const saved = loaded ? readView(`tab:${phase}`) : null;
   const activeTab =
-    tab ?? (teamOnTheClock(state).complete ? "standings" : "draft");
+    tab ??
+    TABS.find((t) => t.id === saved)?.id ??
+    (phase === "season" ? "standings" : "draft");
 
   return (
     <div className="flex flex-col min-h-dvh">
@@ -36,9 +43,19 @@ export default function Home() {
           </div>
           <div className="flex-1 min-w-0 flex items-center gap-2">
             <input
-              value={state.seasonName}
-              onChange={(e) => setSeasonName(e.target.value)}
-              className="bg-transparent text-lg font-bold tracking-tight outline-none focus:underline w-full min-w-0"
+              // Saved for the family when you leave the field; blank keeps the old name.
+              key={state.seasonName}
+              defaultValue={state.seasonName}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.value = state.seasonName;
+                if (e.key === "Enter" || e.key === "Escape") e.currentTarget.blur();
+              }}
+              onBlur={(e) => {
+                const name = e.target.value.trim();
+                if (!name) e.target.value = state.seasonName;
+                else if (name !== state.seasonName) setSeasonName(name);
+              }}
+              className="pointer-coarse:min-h-11 bg-transparent text-lg font-bold tracking-tight outline-none focus:underline w-full min-w-0"
               aria-label="Season name"
             />
             <span
@@ -71,8 +88,12 @@ export default function Home() {
             {TABS.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
+                aria-current={activeTab === t.id ? "page" : undefined}
+                onClick={() => {
+                  setTab(t.id);
+                  saveView(`tab:${phase}`, t.id);
+                }}
+                className={`px-4 py-2.5 pointer-coarse:min-h-11 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
                   activeTab === t.id
                     ? "border-accent text-foreground"
                     : "border-transparent text-[var(--muted)] hover:text-foreground"
@@ -103,6 +124,7 @@ export default function Home() {
         all season.
       </footer>
 
+      <UndoToast />
       {settingsOpen && <ScoringSettings onClose={() => setSettingsOpen(false)} />}
     </div>
   );

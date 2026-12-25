@@ -61,7 +61,7 @@ export function RevealBanner() {
           setDismissed(key);
         }}
         aria-label="Dismiss"
-        className="shrink-0 size-7 rounded-lg grid place-items-center text-[var(--muted)] hover:text-foreground hover:bg-[var(--surface-2)] transition cursor-pointer"
+        className="shrink-0 size-7 pointer-coarse:size-11 rounded-lg grid place-items-center text-[var(--muted)] hover:text-foreground hover:bg-[var(--surface-2)] transition cursor-pointer"
       >
         ✕
       </button>

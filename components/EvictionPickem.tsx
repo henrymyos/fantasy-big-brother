@@ -71,7 +71,7 @@ function EvictionSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={label}
-        className={`w-full flex items-center gap-2 rounded-lg bg-[var(--surface-2)] border px-2.5 py-1.5 text-sm outline-none cursor-pointer transition ${
+        className={`w-full flex items-center gap-2 rounded-lg bg-[var(--surface-2)] border px-2.5 py-1.5 pointer-coarse:min-h-11 text-sm outline-none cursor-pointer transition ${
           open
             ? "border-accent"
             : "border-[var(--border)] hover:brightness-125"
@@ -80,12 +80,12 @@ function EvictionSelect({
         {current ? (
           <>
             <Avatar name={current.name} src={current.photoUrl} size={20} />
-            <span className="flex-1 min-w-0 truncate text-left">
+            <span className="flex-1 min-w-0 break-words text-left">
               {displayName(current.name)}
             </span>
           </>
         ) : (
-          <span className="flex-1 min-w-0 truncate text-left text-[var(--muted)]">
+          <span className="flex-1 min-w-0 text-left text-[var(--muted)]">
             Pick who goes home…
           </span>
         )}
@@ -109,14 +109,14 @@ function EvictionSelect({
                     onPick(h.id);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-left cursor-pointer transition ${
+                  className={`w-full flex items-center gap-2 rounded-lg px-2 py-1.5 pointer-coarse:min-h-11 text-sm text-left cursor-pointer transition ${
                     selected
                       ? "bg-accent/15 text-accent font-semibold"
                       : "hover:bg-[var(--surface-2)]"
                   }`}
                 >
                   <Avatar name={h.name} src={h.photoUrl} size={22} />
-                  <span className="flex-1 min-w-0 truncate">
+                  <span className="flex-1 min-w-0 break-words">
                     {displayName(h.name)}
                   </span>
                   {selected && (
@@ -294,12 +294,12 @@ export function EvictionPickem() {
                     className="size-2.5 rounded-full shrink-0"
                     style={{ background: team.color }}
                   />
-                  <span className="text-sm font-medium w-14 shrink-0 truncate">
+                  <span className="text-sm font-medium w-14 shrink-0 break-words leading-tight">
                     {team.name}
                   </span>
                   {locked ? (
                     <span
-                      className={`flex-1 min-w-0 truncate text-sm text-right ${
+                      className={`flex-1 min-w-0 break-words text-sm text-right ${
                         currentHg ? "" : "text-[var(--muted)]"
                       }`}
                     >
@@ -325,15 +325,17 @@ export function EvictionPickem() {
       {anyHistory && (
         <ul className={`space-y-1.5 ${showPicker ? "mt-3" : ""}`}>
           {history.map((h) => (
-            <li
-              key={h.week}
-              className="flex items-center gap-3 text-sm flex-wrap"
-            >
+            <li key={h.week}>
+              <details>
+              <summary className="flex items-center gap-3 text-sm flex-wrap pointer-coarse:min-h-11 cursor-pointer">
               <span className="text-[var(--muted)] text-xs font-mono w-9 shrink-0">
                 Wk {h.week}
               </span>
               <span className="min-w-0">
-                🚪 {h.evictedNames}
+                🚪 {h.evictedNames}{" "}
+                <span className="text-[10px] text-[var(--muted)]" aria-hidden>
+                  ▾
+                </span>
               </span>
               <span className="flex items-center gap-2 ml-auto">
                 {h.results.map((r) => {
@@ -357,6 +359,16 @@ export function EvictionPickem() {
                   );
                 })}
               </span>
+              </summary>
+              <ul className="pl-12 pt-1 pb-2 text-xs text-[var(--muted)]">
+                {h.results.map((r) => (
+                  <li key={r.teamId}>
+                    {state.teams.find((t) => t.id === r.teamId)?.name}:{" "}
+                    {r.pickName ?? "no pick"}
+                  </li>
+                ))}
+              </ul>
+              </details>
             </li>
           ))}
         </ul>

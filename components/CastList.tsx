@@ -81,7 +81,7 @@ export function CastList() {
                 <button
                   key={hg.id}
                   onClick={() => setOpenHg(hg.id)}
-                  className="w-full flex items-center gap-2.5 rounded-lg px-1 py-1 hover:bg-[var(--surface-2)] transition cursor-pointer text-left"
+                  className="w-full flex items-center gap-2.5 rounded-lg px-1 py-1 pointer-coarse:min-h-11 hover:bg-[var(--surface-2)] transition cursor-pointer text-left"
                   title={
                     team
                       ? `${hg.name} — drafted by ${team.name}`
@@ -98,7 +98,7 @@ export function CastList() {
                     size={26}
                   />
                   <span
-                    className={`flex-1 min-w-0 truncate text-sm font-medium ${
+                    className={`flex-1 min-w-0 break-words leading-tight text-sm font-medium ${
                       out ? "line-through opacity-60" : ""
                     }`}
                     style={team ? { color: readableInk(team.color) } : undefined}

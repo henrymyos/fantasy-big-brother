@@ -73,7 +73,7 @@ export function WinnerOdds() {
             <div key={hg.id} className="flex items-center gap-2.5 text-sm">
               <Avatar name={hg.name} src={hg.photoUrl} active={!out} size={24} />
               <span
-                className={`w-20 shrink-0 truncate ${
+                className={`w-20 shrink-0 break-words leading-tight ${
                   out ? "line-through text-[var(--muted)]" : ""
                 }`}
               >
@@ -113,7 +113,7 @@ export function WinnerOdds() {
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="mt-2.5 text-xs font-semibold text-[var(--muted)] hover:text-foreground transition cursor-pointer"
+          className="mt-2.5 pointer-coarse:min-h-11 text-xs font-semibold text-[var(--muted)] hover:text-foreground transition cursor-pointer"
         >
           {showAll ? `Show top ${TOP_N}` : `Show all ${rows.length} ▾`}
         </button>
