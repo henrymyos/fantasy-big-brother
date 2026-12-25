@@ -224,7 +224,7 @@ export function WeeklyReview() {
                       className="size-2 rounded-full shrink-0"
                       style={{ background: team.color }}
                     />
-                    <span className="flex-1 min-w-0 truncate">{team.name}</span>
+                    <span className="flex-1 min-w-0 break-words">{team.name}</span>
                     <span
                       className={`font-mono font-semibold tabular-nums ${
                         pts === best && pts > 0

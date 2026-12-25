@@ -300,7 +300,7 @@ export function OddsHistory() {
                 <span className="font-semibold font-mono tabular-nums w-8 text-right">
                   {v}%
                 </span>
-                <span className="text-[var(--muted)] truncate max-w-32">
+                <span className="text-[var(--muted)] break-words max-w-32">
                   {displayName(s.hg.name)}
                 </span>
               </div>

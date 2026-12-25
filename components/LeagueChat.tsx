@@ -44,6 +44,7 @@ export function LeagueChat() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
   // Uncontrolled name input, hydrated from localStorage imperatively so the
   // server render and first client render agree.
   const nameRef = useRef<HTMLInputElement>(null);
@@ -66,9 +67,9 @@ export function LeagueChat() {
         .from(MESSAGES_TABLE)
         .select("id,author,body,created_at")
         .eq("league_id", FAMILY_LEAGUE_ID)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false }) // the newest 200, not the first
         .limit(200);
-      if (active && data) setMessages(data as Msg[]);
+      if (active && data) setMessages((data as Msg[]).reverse());
     })();
     const channel = sb
       .channel("family-chat")
@@ -122,6 +123,7 @@ export function LeagueChat() {
       body: body.slice(0, 500),
     });
     setSending(false);
+    setFailed(Boolean(error));
     if (!error) setDraft("");
   };
 
@@ -158,7 +160,7 @@ export function LeagueChat() {
           ref={nameRef}
           placeholder="Your name"
           maxLength={40}
-          className="w-full rounded-lg bg-[var(--surface-2)] border border-[var(--border)] px-3 py-1.5 text-xs outline-none focus:border-accent placeholder:text-[var(--muted)]"
+          className="w-full rounded-lg bg-[var(--surface-2)] border border-[var(--border)] px-3 py-1.5 pointer-coarse:min-h-11 text-xs outline-none focus:border-accent placeholder:text-[var(--muted)]"
         />
         <div className="flex gap-2">
           <input aria-label="Message"
@@ -172,7 +174,7 @@ export function LeagueChat() {
             }}
             placeholder="Say something…"
             maxLength={500}
-            className="flex-1 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] px-3 py-2 text-sm outline-none focus:border-accent placeholder:text-[var(--muted)]"
+            className="flex-1 min-w-0 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] px-3 py-2 pointer-coarse:min-h-11 text-sm outline-none focus:border-accent placeholder:text-[var(--muted)]"
           />
           <button
             onClick={() => void send()}
@@ -182,6 +184,11 @@ export function LeagueChat() {
             Send
           </button>
         </div>
+        {failed && (
+          <p role="alert" className="text-xs text-red-300">
+            That didn&apos;t send. Check your connection and tap Send again.
+          </p>
+        )}
       </div>
     </Card>
   );

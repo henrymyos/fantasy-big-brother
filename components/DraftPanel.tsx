@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { teamOnTheClock, undraftedHouseguests } from "@/lib/scoring";
 import { scoutFor } from "@/lib/scouting";
@@ -44,7 +44,7 @@ function DraftGrid({
         type="button"
         onClick={() => onFocusTeam(isFocused ? null : team.id)}
         title={isFocused ? "Show all teams" : `Highlight ${team.name}'s picks`}
-        className={`w-full px-2 pt-4 pb-1.5 rounded-lg transition flex flex-col justify-end cursor-pointer ${
+        className={`w-full px-1 sm:px-2 pt-1.5 sm:pt-4 pb-1.5 rounded-lg transition flex flex-col justify-end cursor-pointer ${
           isOnClock ? "bg-accent/15" : "bg-[var(--surface-2)]"
         } ${
           isFocused
@@ -54,14 +54,14 @@ function DraftGrid({
               : "hover:brightness-125"
         }`}
       >
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-1.5 min-w-0">
           <div
             className="size-6 rounded-full shrink-0 grid place-items-center text-[10px] font-bold"
             style={{ backgroundColor: team.color, color: CARD_INK }}
           >
             {team.name.slice(0, 1).toUpperCase()}
           </div>
-          <p className="min-w-0 text-left text-xs font-bold truncate leading-tight">
+          <p className="min-w-0 max-w-full text-center sm:text-left text-xs font-bold break-words hyphens-auto leading-tight">
             {team.name}
           </p>
         </div>
@@ -98,7 +98,7 @@ function DraftGrid({
           >
             {/* name on top */}
             <p
-              className={`w-full px-0.5 text-center font-bold text-[13px] leading-tight truncate ${
+              className={`w-full px-0.5 text-center font-bold text-[13px] leading-tight break-words ${
                 out ? "line-through opacity-60" : ""
               }`}
             >
@@ -174,6 +174,14 @@ export function DraftPanel() {
   const [focusedTeamId, setFocusedTeamId] = useState<string | null>(null);
   const [openHg, setOpenHg] = useState<string | null>(null);
 
+  // The list moves up after a pick, so a double tap would draft the next one too.
+  const lastPickAt = useRef(-Infinity);
+  const draft = (hgId: string, at: number) => {
+    if (at - lastPickAt.current < 600) return;
+    lastPickAt.current = at;
+    draftHouseguest(hgId);
+  };
+
   const clock = teamOnTheClock(state);
   const totalPicks = state.teams.length * state.picksPerTeam;
   const onClockTeam = state.teams.find((t) => t.id === clock.teamId);
@@ -235,7 +243,7 @@ export function DraftPanel() {
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  if (confirm("Clear all draft picks?")) resetDraft();
+                  if (confirm("Clear every draft pick for the whole family?")) resetDraft();
                 }}
                 disabled={state.picks.length === 0}
               >
@@ -292,9 +300,9 @@ export function DraftPanel() {
                     className="flex items-center gap-3 px-4 py-2 hover:bg-[var(--surface-2)] transition"
                   >
                     <button
-                      onClick={() => draftHouseguest(hg.id)}
+                      onClick={(e) => draft(hg.id, e.timeStamp)}
                       disabled={clock.complete}
-                      className="shrink-0 text-xs font-bold uppercase tracking-wide px-3 py-1.5 rounded-full bg-accent text-[#04263a] hover:brightness-110 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                      className="shrink-0 text-xs font-bold uppercase tracking-wide px-3 py-1.5 pointer-coarse:min-h-11 rounded-full bg-accent text-[#04263a] hover:brightness-110 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                       title={
                         clock.complete
                           ? "Draft is complete"
@@ -305,7 +313,7 @@ export function DraftPanel() {
                     </button>
                     <button
                       onClick={() => setOpenHg(hg.id)}
-                      className="flex-1 min-w-0 flex items-center gap-3 text-left cursor-pointer"
+                      className="flex-1 min-w-0 pointer-coarse:min-h-11 flex items-center gap-3 text-left cursor-pointer"
                       title={`About ${hg.name}`}
                     >
                       <span className="text-[var(--muted)] text-xs font-mono w-7 text-right shrink-0 tabular-nums">
@@ -313,11 +321,11 @@ export function DraftPanel() {
                       </span>
                       <Avatar name={hg.name} src={hg.photoUrl} size={28} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
+                        <span className="block break-words text-sm font-medium">
                           {displayName(hg.name)}
                         </span>
                         {scout && (
-                          <span className="block truncate text-[11px] text-[var(--muted)]">
+                          <span className="block text-[11px] text-[var(--muted)]">
                             {scout.strengths[0]}
                           </span>
                         )}
@@ -345,7 +353,7 @@ export function DraftPanel() {
                 )
                   setHouseguestHidden(hg.id, false);
               }}
-              className="underline decoration-dotted hover:text-foreground cursor-pointer"
+              className="pointer-coarse:min-h-11 underline decoration-dotted hover:text-foreground cursor-pointer"
               title={`Reveal ${hg.name}`}
             >
               {hg.name} — reveal

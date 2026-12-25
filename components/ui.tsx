@@ -15,7 +15,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer";
+    "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors pointer-coarse:min-h-11 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer";
   const sizes = {
     sm: "text-xs px-2.5 py-1.5",
     md: "text-sm px-3.5 py-2",

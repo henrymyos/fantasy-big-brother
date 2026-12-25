@@ -165,6 +165,15 @@ export function undraftedHouseguests(state: LeagueState): Houseguest[] {
  * Snake-draft order. Returns the sequence of teamIds for every pick slot.
  * Round 1: teams in order, Round 2: reversed, and so on.
  */
+/** Take back `houseguestId`'s pick. Null once a later pick was made: the order moved on. */
+export function undoLastPick(
+  state: LeagueState,
+  houseguestId: string,
+): LeagueState | null {
+  if (state.picks.at(-1)?.houseguestId !== houseguestId) return null;
+  return { ...state, picks: state.picks.slice(0, -1) };
+}
+
 export function snakeOrder(teams: Team[], picksPerTeam: number): string[] {
   const order: string[] = [];
   for (let round = 0; round < picksPerTeam; round++) {

@@ -139,7 +139,7 @@ export function HouseguestCard({
           <button
             onClick={onClose}
             aria-label="Close"
-            className="shrink-0 size-7 rounded-lg grid place-items-center text-[var(--muted)] hover:text-foreground hover:bg-[var(--surface-2)] transition cursor-pointer"
+            className="shrink-0 size-7 pointer-coarse:size-11 rounded-lg grid place-items-center text-[var(--muted)] hover:text-foreground hover:bg-[var(--surface-2)] transition cursor-pointer"
           >
             ✕
           </button>
@@ -260,7 +260,7 @@ export function HouseguestCard({
                   <span className="text-[var(--muted)] text-xs font-mono w-9 shrink-0">
                     Wk {event.week}
                   </span>
-                  <span className="flex-1 min-w-0 truncate">{rule!.label}</span>
+                  <span className="flex-1 min-w-0 break-words">{rule!.label}</span>
                   <Points value={rule!.points} />
                 </li>
               ))}

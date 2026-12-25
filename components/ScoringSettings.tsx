@@ -28,19 +28,28 @@ function RuleRow({
 }) {
   return (
     <li className="flex items-center gap-3 py-2">
-      <span className="flex-1 min-w-0 text-sm truncate" title={rule.description}>
+      <span className="flex-1 min-w-0 text-sm break-words" title={rule.description}>
         {rule.label}
       </span>
       <input
         type="number"
-        value={rule.points}
+        // Saved when you leave the field, so a half-typed number never
+        // rescores the whole family. The key picks up changes from elsewhere.
+        key={rule.points}
+        defaultValue={rule.points}
         min={-99}
         max={99}
-        onChange={(e) => {
-          const v = Number(e.target.value);
-          if (Number.isFinite(v)) onChange(Math.max(-99, Math.min(99, v)));
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
         }}
-        className="w-20 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] px-2 py-1.5 text-sm text-right font-mono tabular-nums outline-none focus:border-accent"
+        onBlur={(e) => {
+          const text = e.target.value.trim();
+          const v = Math.max(-99, Math.min(99, Number(text)));
+          const next = text === "" || !Number.isFinite(v) ? rule.points : v;
+          e.target.value = String(next);
+          if (next !== rule.points) onChange(next);
+        }}
+        className="w-20 rounded-lg bg-[var(--surface-2)] border border-[var(--border)] px-2 py-1.5 pointer-coarse:min-h-11 text-sm text-right font-mono tabular-nums outline-none focus:border-accent"
         aria-label={`Points for ${rule.label}`}
       />
     </li>
@@ -48,7 +57,7 @@ function RuleRow({
 }
 
 export function ScoringSettings({ onClose }: { onClose: () => void }) {
-  const { state, updateRule } = useStore();
+  const { state, updateRule, restoreRulePoints } = useStore();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,6 +66,13 @@ export function ScoringSettings({ onClose }: { onClose: () => void }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  // iOS keeps the field focused when a button is tapped; blur saves the edit.
+  const saveAndClose = () => {
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
+    onClose();
+  };
 
   const auto = state.rules.filter((r) => AUTO_IDS.has(r.id));
   const dormant = state.rules.filter((r) => !AUTO_IDS.has(r.id));
@@ -68,7 +84,7 @@ export function ScoringSettings({ onClose }: { onClose: () => void }) {
   return (
     <div
       className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm grid place-items-center p-4"
-      onClick={onClose}
+      onClick={saveAndClose}
       role="dialog"
       aria-modal="true"
       aria-label="Scoring settings"
@@ -88,9 +104,9 @@ export function ScoringSettings({ onClose }: { onClose: () => void }) {
             </p>
           </div>
           <button
-            onClick={onClose}
+            onClick={saveAndClose}
             aria-label="Close"
-            className="shrink-0 size-7 rounded-lg grid place-items-center text-[var(--muted)] hover:text-foreground hover:bg-[var(--surface-2)] transition cursor-pointer"
+            className="shrink-0 size-7 pointer-coarse:size-11 rounded-lg grid place-items-center text-[var(--muted)] hover:text-foreground hover:bg-[var(--surface-2)] transition cursor-pointer"
           >
             ✕
           </button>
@@ -138,12 +154,13 @@ export function ScoringSettings({ onClose }: { onClose: () => void }) {
             size="sm"
             disabled={isDefault}
             onClick={() => {
-              for (const d of defaults) updateRule(d.id, { points: d.points });
+              if (confirm("Put every rule back to its default points for the whole family?"))
+                restoreRulePoints();
             }}
           >
             Restore defaults
           </Button>
-          <Button variant="primary" size="sm" onClick={onClose}>
+          <Button variant="primary" size="sm" onClick={saveAndClose}>
             Done
           </Button>
         </div>

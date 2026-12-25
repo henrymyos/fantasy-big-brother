@@ -56,3 +56,10 @@ body {
     border-radius: 0.9rem;
   }
 }
+
+/* iOS zooms the page when a focused field is under 16px. */
+@media (pointer: coarse) {
+  input {
+    font-size: 16px !important;
+  }
+}

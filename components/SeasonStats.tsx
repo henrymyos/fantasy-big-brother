@@ -24,8 +24,8 @@ function Stat({
       <p className="text-[11px] font-semibold text-[var(--muted)] uppercase tracking-wide">
         {emoji} {label}
       </p>
-      <p className="text-sm font-bold mt-1 truncate">{value}</p>
-      {sub && <p className="text-xs text-[var(--muted)] mt-0.5 truncate">{sub}</p>}
+      <p className="text-sm font-bold mt-1 break-words">{value}</p>
+      {sub && <p className="text-xs text-[var(--muted)] mt-0.5 break-words">{sub}</p>}
     </div>
   );
 }

@@ -279,7 +279,7 @@ export function StandingsChart({ data }: { data: WeeklyStandings }) {
                 <span className="font-semibold font-mono tabular-nums w-9 text-right">
                   {r.total}
                 </span>
-                <span className="text-[var(--muted)] truncate max-w-36">
+                <span className="text-[var(--muted)] break-words max-w-36">
                   {r.team.name}
                 </span>
               </div>
@@ -290,7 +290,7 @@ export function StandingsChart({ data }: { data: WeeklyStandings }) {
 
       {/* table view — the keyboard/screen-reader/no-hover twin of the chart */}
       <details className="mt-2">
-        <summary className="text-xs text-[var(--muted)] cursor-pointer select-none hover:text-foreground">
+        <summary className="pointer-coarse:py-3.5 text-xs text-[var(--muted)] cursor-pointer select-none hover:text-foreground">
           View data as table
         </summary>
         <div className="overflow-x-auto mt-2">
