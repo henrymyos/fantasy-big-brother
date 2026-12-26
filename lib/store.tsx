@@ -15,7 +15,7 @@ import { fetchHouseguestPhoto } from "./photos";
 import { snakeOrder, teamOnTheClock, undoLastPick } from "./scoring";
 import { displayName } from "./wiki";
 import { autoGate, eventStage, evictionAirTime, maxGate } from "./schedule";
-import { applyWikiSeason } from "./sync";
+import { applyWikiSeason, stableJson } from "./sync";
 import { fetchSeason, type WikiSeason } from "./wiki";
 import {
   FAMILY_LEAGUE_ID,
@@ -195,6 +195,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<LeagueState>(defaultState);
   const [loaded, setLoaded] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [saveTry, setSaveTry] = useState(0);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>("local");
   const [notice, setNotice] = useState<Notice | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
@@ -254,10 +255,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const adopt = (row: LeagueRow) => {
       revRef.current = row.rev;
       const server = migrate(row.state);
-      const serverJson = JSON.stringify(server);
+      const serverJson = stableJson(server);
       const hasLocalEdits =
         lastSyncedJson.current !== null &&
-        JSON.stringify(stateRef.current) !== lastSyncedJson.current;
+        stableJson(stateRef.current) !== lastSyncedJson.current;
       lastSyncedJson.current = serverJson;
       setState(withWiki(hasLocalEdits ? mergeStates(server, stateRef.current) : server));
     };
@@ -298,8 +299,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       revRef.current = row.rev;
-      lastSyncedJson.current = JSON.stringify(row.state);
-      setState(withWiki(migrate(row.state)));
+      const server = migrate(row.state);
+      lastSyncedJson.current = stableJson(server);
+      setState(withWiki(server));
 
       channelRef.current = sb
         .channel("family-league")
@@ -412,7 +414,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     if (!supabase || !connected) return;
     const sb = supabase;
-    const json = JSON.stringify(state);
+    const json = stableJson(state);
     // Any state change (including inbound) supersedes a pending save.
     if (saveTimer.current) clearTimeout(saveTimer.current);
     if (json === lastSyncedJson.current) return; // unchanged / inbound echo
@@ -421,7 +423,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     saveTimer.current = setTimeout(async () => {
       // Superseded while waiting (e.g. a realtime update landed): skip —
       // the effect re-ran for the newer state and owns the save now.
-      if (JSON.stringify(stateRef.current) !== json) return;
+      if (stableJson(stateRef.current) !== json) return;
       const myRev = revRef.current;
       const { data, error } = await sb
         .from(LEAGUES_TABLE)
@@ -439,8 +441,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus("online");
         return;
       }
-      if (error) {
+      // Not saved (usually a dropped connection): try again until it is, or
+      // until a newer change replaces this timer with its own save.
+      const retryLater = () => {
         setSyncStatus("error");
+        if (stableJson(stateRef.current) === json)
+          saveTimer.current = setTimeout(() => setSaveTry((n) => n + 1), 5_000);
+      };
+      if (error) {
+        retryLater();
         return;
       }
       // Conflict: someone saved rev+1 first. Rebase our edits onto their
@@ -448,16 +457,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // re-run and save the merged result against the new revision.
       const row = await readRow(sb);
       if (!row) {
-        setSyncStatus("error");
+        retryLater();
         return;
       }
       revRef.current = row.rev;
       const server = migrate(row.state);
-      lastSyncedJson.current = JSON.stringify(server);
+      lastSyncedJson.current = stableJson(server);
       setState(withWiki(mergeStates(server, stateRef.current)));
       setSyncStatus("online");
     }, 600);
-  }, [state, loaded, connected]);
+  }, [state, loaded, connected, saveTry]);
 
   // Spoiler shield + gate: what consumers see. Hidden houseguests and any
   // results past the family's watched-through point are filtered out; the

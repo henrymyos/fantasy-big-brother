@@ -12,6 +12,21 @@ import type {
  * exercised directly (e.g. against a finished season) without React.
  */
 
+/**
+ * JSON with the keys of every object sorted, to compare two copies of the
+ * league. Postgres stores jsonb with its own key order, so what we read back is
+ * never the same plain JSON as what we saved, even when nothing changed.
+ */
+export function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : v,
+  );
+}
+
 /** Map a sync concept onto a scoring rule (by id, falling back to label). */
 const RULE_CONCEPTS: Record<string, { id: string; re: RegExp }> = {
   hoh: { id: "r-hoh", re: /head of household|\bhoh\b/i },
@@ -234,5 +249,5 @@ export function applyWikiSeason(
     events: [...manual, ...wikiEvents],
     currentWeek: Math.max(1, lastCompWeek),
   };
-  return JSON.stringify(next) === JSON.stringify(s) ? s : next;
+  return stableJson(next) === stableJson(s) ? s : next;
 }
